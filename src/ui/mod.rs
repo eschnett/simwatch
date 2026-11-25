@@ -1140,6 +1140,16 @@ time = [1, 2, 3, 4]
                 "job_id = 12345678\nnext_job_id = 12345679\nprevious_job_ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]",
             ),
         ];
+        // A single cluster is shown too
+        let all = std::mem::take(&mut app.sims);
+        app.sims = vec![all[0].clone()];
+        let list = render(&mut app);
+        assert!(
+            list.contains("Cluster") && list.contains("symmetry"),
+            "{list}"
+        );
+        app.sims = all;
+
         // The hosts are the clusters
         let list = render(&mut app);
         assert!(list.contains("Cluster") && !list.contains("Host"), "{list}");
