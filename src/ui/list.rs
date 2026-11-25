@@ -109,13 +109,12 @@ impl Col {
 }
 
 /// The columns to show: Group and Summary only if some simulation has one,
-/// Cluster if some simulation's cluster is known (it runs on a remote host or
-/// its status file names one), and Host only if they come from more than one
-/// host that Cluster does not name
+/// Cluster only if the simulations run on more than one cluster, and Host
+/// only if they come from more than one host that Cluster does not name
 pub fn columns<'a>(sims: impl IntoIterator<Item = &'a Sim> + Clone) -> Vec<Col> {
     let mut cols = vec![Col::Glyph, Col::Name];
     let differ = |v: Vec<Option<&str>>| v.iter().any(|x| *x != v[0]);
-    let clusters = sims.clone().into_iter().any(|s| s.cluster().is_some());
+    let clusters = differ(sims.clone().into_iter().map(Sim::cluster).collect());
     let hosts = differ(
         sims.clone()
             .into_iter()

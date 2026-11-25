@@ -105,9 +105,9 @@ wide as their contents need, and the job states line up.
 
 ### What the views show
 
-- **List:** one line per simulation. A *Cluster* column appears when some
-  simulation's cluster is known: the `cluster` in the status file, else the
-  remote host (`local` for local directories without one). A *Host*
+- **List:** one line per simulation. A *Cluster* column appears when the
+  simulations run on more than one cluster: the `cluster` in the status
+  file, else the remote host (`local` for local directories). A *Host*
   column appears when the simulations come from more than one host and
   the Cluster column does not already name them all, a *Group* column when
   some simulation has a `group`, and a *Summary* column with its headline

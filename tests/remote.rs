@@ -56,12 +56,9 @@ fn print_remote() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(out.status.success(), "{out:?}");
     assert!(stdout.contains("far-away"), "{stdout}");
-    // A single host is shown as the cluster, without a Host column
+    // A single host needs no Host or Cluster column
     assert!(!stdout.contains("Host"), "{stdout}");
-    assert!(
-        stdout.contains("Cluster") && stdout.contains("fakehost"),
-        "{stdout}"
-    );
+    assert!(!stdout.contains("Cluster"), "{stdout}");
 
     let local = dir.join("local").display().to_string();
     let out = run(dir, &cfg, &[remote, local]);
