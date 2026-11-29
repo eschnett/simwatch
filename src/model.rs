@@ -102,14 +102,20 @@ impl Sim {
         self.st().started.or_else(|| self.last_update())
     }
 
-    /// The cluster the simulation runs on: `slurm.cluster`, else the remote host
-    pub fn cluster(&self) -> Option<&str> {
+    /// The HPC system the simulation runs on: the remote host its directory
+    /// is on, or "local". Not `slurm.cluster`, Slurm's own name of the
+    /// cluster, which may be as plain as "slurm".
+    pub fn system(&self) -> &str {
+        self.host.as_deref().unwrap_or("local")
+    }
+
+    /// `slurm.cluster`, unless empty
+    pub fn slurm_cluster(&self) -> Option<&str> {
         self.st()
             .slurm
             .cluster
             .as_deref()
             .filter(|c| !c.trim().is_empty())
-            .or(self.host.as_deref())
     }
 
     /// The jobs of this simulation's Slurm, out of its host's snapshot: the
@@ -559,14 +565,16 @@ x = 1.5
         assert_eq!(s.shown_job(), Some(("4", 1, true)));
         assert_eq!(sim("").job_number(), None);
 
-        assert_eq!(sim("").cluster(), None);
+        assert_eq!(sim("").system(), "local");
+        assert_eq!(sim("").slurm_cluster(), None);
         let mut s = sim("[slurm]\ncluster = \"\"");
         s.host = Some("nibi".into());
-        assert_eq!(s.cluster(), Some("nibi"));
-        let mut s = sim("[slurm]\ncluster = \"trillium\"");
-        assert_eq!(s.cluster(), Some("trillium"));
-        s.host = Some("tri".into());
-        assert_eq!(s.cluster(), Some("trillium"));
+        assert_eq!(s.system(), "nibi");
+        assert_eq!(s.slurm_cluster(), None);
+        let mut s = sim("[slurm]\ncluster = \"slurm\"");
+        assert_eq!(s.slurm_cluster(), Some("slurm"));
+        s.host = Some("symmetry".into());
+        assert_eq!(s.system(), "symmetry");
     }
 
     #[test]

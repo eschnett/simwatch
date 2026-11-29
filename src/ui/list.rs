@@ -17,7 +17,7 @@ use crate::slurm::{Snapshot, short_state};
 pub enum Col {
     Glyph,
     Name,
-    Host,
+    System,
     Group,
     State,
     Iter,
@@ -27,7 +27,6 @@ pub enum Col {
     Eta,
     Wall,
     Upd,
-    Cluster,
     Job,
     Res,
     Summary,
@@ -38,7 +37,7 @@ impl Col {
         match self {
             Col::Glyph => "",
             Col::Name => "Name",
-            Col::Host => "Host",
+            Col::System => "System",
             Col::Group => "Group",
             Col::State => "State",
             Col::Iter => "Iter",
@@ -48,7 +47,6 @@ impl Col {
             Col::Eta => "ETA",
             Col::Wall => "Wall",
             Col::Upd => "Upd",
-            Col::Cluster => "Cluster",
             Col::Job => "Job",
             Col::Res => "Res",
             Col::Summary => "Summary",
@@ -64,7 +62,7 @@ impl Col {
         match self {
             Col::Glyph => Constraint::Length(1),
             Col::Name | Col::Summary => Constraint::Fill(1),
-            Col::Host | Col::Cluster => fit(16),
+            Col::System => fit(16),
             // Job ids have 6 to 8 digits, or more for array jobs
             Col::Job => fit(24),
             Col::Group => Constraint::Length(14),
@@ -81,15 +79,14 @@ impl Col {
     }
 
     /// Columns that give way first when the terminal is too narrow
-    const DROP_ORDER: [Col; 9] = [
+    const DROP_ORDER: [Col; 8] = [
         Col::Res,
         Col::Wall,
         Col::Speed,
         Col::Iter,
-        Col::Host,
         Col::Group,
         Col::Eta,
-        Col::Cluster,
+        Col::System,
         Col::Job,
     ];
 
@@ -108,25 +105,15 @@ impl Col {
     }
 }
 
-/// The columns to show: Group and Summary only if some simulation has one,
-/// Cluster only if the simulations run on more than one cluster, and Host
-/// only if they come from more than one host that Cluster does not name
+/// The columns to show: System only if the simulations run on more than one
+/// HPC system, Group and Summary only if some simulation has one
 pub fn columns<'a>(sims: impl IntoIterator<Item = &'a Sim> + Clone) -> Vec<Col> {
     let mut cols = vec![Col::Glyph, Col::Name];
-    let differ = |v: Vec<Option<&str>>| v.iter().any(|x| *x != v[0]);
-    let clusters = differ(sims.clone().into_iter().map(Sim::cluster).collect());
-    let hosts = differ(
-        sims.clone()
-            .into_iter()
-            .map(|s| s.host.as_deref())
-            .collect(),
-    );
-    let unnamed = sims
-        .clone()
-        .into_iter()
-        .any(|s| s.host.is_some() && s.cluster() != s.host.as_deref());
-    if hosts && (unnamed || !clusters) {
-        cols.push(Col::Host);
+    let mut systems = sims.clone().into_iter().map(Sim::system);
+    if let Some(first) = systems.next()
+        && systems.any(|s| s != first)
+    {
+        cols.push(Col::System);
     }
     if sims.clone().into_iter().any(|s| s.st().group.is_some()) {
         cols.push(Col::Group);
@@ -141,9 +128,6 @@ pub fn columns<'a>(sims: impl IntoIterator<Item = &'a Sim> + Clone) -> Vec<Col> 
         Col::Wall,
         Col::Upd,
     ]);
-    if clusters {
-        cols.push(Col::Cluster);
-    }
     cols.extend([Col::Job, Col::Res]);
     if sims.into_iter().any(|s| !s.st().summary.is_empty()) {
         cols.push(Col::Summary);
@@ -159,7 +143,7 @@ pub fn cell(col: Col, sim: &Sim, h: Health, now: DateTime<Utc>, snap: Option<&Sn
     match col {
         Col::Glyph => h.glyph().to_string(),
         Col::Name => sim.display_name(),
-        Col::Host => sim.host.clone().unwrap_or_else(|| "local".into()),
+        Col::System => sim.system().to_string(),
         Col::Group => st.group.clone().unwrap_or_default(),
         Col::State => {
             let mut state = h.label().to_string();
@@ -202,8 +186,6 @@ pub fn cell(col: Col, sim: &Sim, h: Health, now: DateTime<Utc>, snap: Option<&Sn
             _ => String::new(),
         },
         Col::Upd => sim.age(now).map(fmt::age).unwrap_or_default(),
-        // Without a cluster, the simulation is in a local directory
-        Col::Cluster => sim.cluster().unwrap_or("local").to_string(),
         Col::Job => match sim.shown_job() {
             Some((id, n, next)) => {
                 let state = match snap.map(|s| s.find(id)) {
@@ -428,7 +410,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
                 match all[j] {
                     Col::Glyph | Col::State => cell.style(hs),
                     Col::Name => cell.bold(),
-                    Col::Host | Col::Group | Col::Cluster => cell.dim(),
+                    Col::System | Col::Group => cell.dim(),
                     _ => cell,
                 }
             }));
