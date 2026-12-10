@@ -282,7 +282,9 @@ impl App {
             .iter()
             .enumerate()
             .map(|(i, s)| (i, self.health(s)))
-            .filter(|(_, h)| !(self.hide_done && h.is_done()))
+            // `f` keeps a run whose latest status file could not be read: nothing
+            // will rewrite it any more, so the `!` deserves a look
+            .filter(|(i, h)| !(self.hide_done && h.is_done() && self.sims[*i].error.is_none()))
             .filter(|(i, _)| {
                 filter.is_empty() || {
                     let s = &self.sims[*i];
@@ -434,7 +436,7 @@ impl App {
             KeyCode::Char('f') => {
                 self.hide_done = !self.hide_done;
                 self.notify(if self.hide_done {
-                    "hiding finished, failed and cancelled simulations"
+                    "hiding finished, failed, cancelled and lost simulations"
                 } else {
                     "showing all simulations"
                 });
@@ -1169,6 +1171,50 @@ time = [1, 2, 3, 4]
         app.set_view(View::List, true);
         let detail = render(&mut app);
         assert!(detail.contains("Slurm cluster   slurm"), "{detail}");
+    }
+
+    #[test]
+    fn hiding_done() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut app = app(tmp.path(), None);
+        let now = Utc::now().to_rfc3339();
+        let run = |name: &str, extra: &str| {
+            sim(
+                &tmp.path().join(name),
+                &format!("name = \"{name}\"\nupdated = \"{now}\"\n{extra}"),
+            )
+        };
+        let mut broken = run("broken", "status = \"finished\"");
+        broken.error = Some("parse error".into());
+        app.sims = vec![
+            run("alive", "status = \"running\"\n[slurm]\njob_id = 100"),
+            run("gone", "status = \"running\"\n[slurm]\njob_id = 999"),
+            run("ended", "status = \"cancelled\""),
+            broken,
+        ];
+        app.sources[0].slurm = Some(Snapshot::new(
+            Utc::now(),
+            vec![crate::slurm::Job {
+                id: "100".into(),
+                state: "RUNNING".into(),
+                ..Default::default()
+            }],
+        ));
+        let names = |app: &App| -> Vec<String> {
+            app.visible()
+                .iter()
+                .map(|(i, _)| app.sims[*i].display_name())
+                .collect()
+        };
+
+        // Lost sorts after running, not first
+        app.sort = Sort::Health;
+        assert_eq!(names(&app), ["alive", "gone", "broken", "ended"]);
+        assert!(render(&mut app).contains("finished!"));
+
+        // `f` hides the lost and the cancelled run, but keeps the `!`
+        app.hide_done = true;
+        assert_eq!(names(&app), ["alive", "broken"]);
     }
 
     #[test]

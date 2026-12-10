@@ -17,7 +17,7 @@ const KEYS: &[(&str, &str)] = &[
     ("[ ]", "previous / next image"),
     ("Tab  1 2 3", "list, cards, detail view"),
     ("s", "change sort order"),
-    ("f", "hide / show finished, failed and cancelled"),
+    ("f", "hide / show finished, failed, cancelled and lost"),
     ("/", "filter by name (Enter keeps, Esc clears)"),
     ("r", "re-read status files now"),
     ("R", "scan for new simulations now"),
