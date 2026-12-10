@@ -279,14 +279,15 @@ impl Default for HealthParams {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Health {
-    // Ordered by urgency, for sorting
-    Lost,
+    // Ordered by urgency, for sorting. Lost comes late: it is usually a
+    // plain `scancel` or a time limit, rarely a crash.
     Failed,
     Stale,
     Unreadable,
     Running,
     Queued,
     Stopped,
+    Lost,
     Unknown,
     Finished,
     Cancelled,
@@ -323,9 +324,12 @@ impl Health {
         }
     }
 
-    /// Finished, failed or cancelled: nothing will happen any more
+    /// Finished, failed, cancelled or lost: nothing will happen any more
     pub fn is_done(self) -> bool {
-        matches!(self, Health::Finished | Health::Failed | Health::Cancelled)
+        matches!(
+            self,
+            Health::Finished | Health::Failed | Health::Cancelled | Health::Lost
+        )
     }
 }
 

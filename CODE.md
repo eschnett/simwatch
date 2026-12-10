@@ -118,6 +118,10 @@ Derived values:
 
 The order of the `Health` enum variants is the sort order for "sort by
 state" (most urgent first). Keep that in mind when adding variants.
+*Lost* sorts after *stopped*: it is usually a plain `scancel` or a time
+limit without a TERM trap, rarely a crash. `Health::is_done` (finished,
+failed, cancelled, lost) is what `f` hides, except for a simulation whose
+latest status file could not be read (`!` in the list).
 
 ## Discovery (`discover.rs`)
 

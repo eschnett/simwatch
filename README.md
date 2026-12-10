@@ -67,7 +67,7 @@ simwatch /mnt/beegfs/$USER/runs ~/runs
 | `[` `]` | Previous / next image |
 | `Tab`, `1` `2` `3` | List, cards, detail view |
 | `s` | Change the sort order (newest, name, state, last update, group) |
-| `f` | Hide or show finished, failed and cancelled simulations |
+| `f` | Hide or show finished, failed, cancelled and lost simulations (but not those marked `!`) |
 | `/` | Filter by name, directory or group (`Enter` keeps the filter, `Esc` clears it) |
 | `r` | Re-read the status files now |
 | `R` | Scan the directories for new simulations now |
